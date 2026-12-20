@@ -1,0 +1,1699 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Triangle Vectors &amp; Euler Line — Interactive Solution</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Inter & Noto Sans TC -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+
+  <!-- KaTeX for fast, crisp LaTeX rendering -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
+
+  <style>
+    /* Custom typography & smooth interaction styles */
+    body {
+      font-family: 'Inter', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+
+    /* Smooth card transitions */
+    .step-card {
+      transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .step-card.active-step {
+      border-color: #4f46e5;
+      box-shadow: 0 10px 25px -5px rgba(79, 70, 229, 0.14), 0 4px 10px -4px rgba(79, 70, 229, 0.08);
+      background-color: #ffffff;
+    }
+
+    /* KaTeX spacing refinement */
+    .katex-display {
+      margin: 0.65rem 0 !important;
+      overflow-x: auto;
+      overflow-y: hidden;
+      padding: 0.2rem 0;
+    }
+
+    /* Canvas cursor hints */
+    #geoCanvas {
+      touch-action: none;
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Subtle pulse for interactive drag hint */
+    @keyframes softPulse {
+      0%, 100% { opacity: 0.85; transform: scale(1); }
+      50% { opacity: 1; transform: scale(1.03); }
+    }
+    .pulse-badge {
+      animation: softPulse 2.6s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-900 antialiased selection:bg-indigo-100 selection:text-indigo-900">
+
+  <!-- Top Navigation Header -->
+  <header class="sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 backdrop-blur-md">
+    <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
+      <div class="flex items-center gap-3">
+        <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white shadow-sm">
+          <!-- Triangle & Euler Line Icon -->
+          <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="12 3 3 20 21 20"></polygon>
+            <line x1="9.5" y1="12" x2="15.5" y2="16.5" stroke="#fde047" stroke-width="2.2"></line>
+            <circle cx="12.5" cy="14.2" r="1.4" fill="#fde047" stroke="none"></circle>
+          </svg>
+        </div>
+        <div>
+          <h1 id="headerTitle" class="text-base font-bold tracking-tight text-slate-900 sm:text-lg"></h1>
+          <p id="headerSubtitle" class="text-xs text-slate-500 sm:text-sm"></p>
+        </div>
+      </div>
+
+      <!-- Language Toggle & Reset Controls -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <button
+          id="langToggleBtn"
+          type="button"
+          class="inline-flex items-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50 px-3.5 py-2 text-sm font-semibold text-indigo-700 shadow-sm transition hover:bg-indigo-100 active:scale-95 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-1"
+          aria-label="Switch Language"
+        >
+          <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="2" y1="12" x2="22" y2="12"></line>
+            <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+          </svg>
+          <span id="langToggleLabel">繁體中文</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Responsive Content Grid -->
+  <main class="mx-auto max-w-7xl px-4 py-5 sm:px-6 lg:px-8">
+
+    <!-- Problem Statement Card -->
+    <section class="mb-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
+      <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <span id="problemBadge" class="inline-flex items-center rounded-lg bg-slate-900 px-2.5 py-1 text-xs font-semibold uppercase tracking-wide text-white"></span>
+        <span id="totalMarksBadge" class="inline-flex items-center rounded-lg bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-600/20"></span>
+      </div>
+      <div id="problemContent" class="space-y-2.5 text-sm leading-relaxed text-slate-700 sm:text-base"></div>
+    </section>
+
+    <!-- Interactive Workspace: Canvas (Left) + Step-by-Step Solution (Right) -->
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
+
+      <!-- Left Column: Interactive Animated Geometry Stage (Sticky on Desktop) -->
+      <div class="lg:sticky lg:top-20 lg:col-span-6">
+        <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+
+          <!-- Stage Header & Drag Tip -->
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 bg-slate-50/70 px-4 py-3">
+            <div class="flex items-center gap-2">
+              <span id="stagePill" class="inline-flex items-center rounded-lg bg-indigo-600 px-2.5 py-1 text-xs font-bold text-white"></span>
+              <h2 id="stageHeading" class="text-sm font-bold text-slate-800"></h2>
+            </div>
+            <span id="dragHintBadge" class="pulse-badge inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-800 ring-1 ring-amber-200"></span>
+          </div>
+
+          <!-- Stage Selector Pills -->
+          <div id="stageTabsContainer" class="flex flex-wrap gap-1.5 border-b border-slate-100 bg-white px-4 py-2.5"></div>
+
+          <!-- Responsive Canvas Container -->
+          <div class="relative aspect-[4/3] w-full bg-gradient-to-b from-slate-50/60 to-white sm:aspect-[5/4]">
+            <canvas id="geoCanvas"></canvas>
+
+            <!-- Floating Toast for Acute Triangle Constraint -->
+            <div id="canvasToast" class="pointer-events-none absolute bottom-3 left-1/2 z-10 -translate-x-1/2 rounded-xl bg-slate-900/90 px-3.5 py-2 text-xs font-medium text-white opacity-0 shadow-lg transition-opacity duration-300"></div>
+
+            <!-- Reset Triangle Button inside Corner -->
+            <button
+              id="resetTriangleBtn"
+              type="button"
+              class="absolute right-3 top-3 inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white/90 px-2.5 py-1.5 text-xs font-semibold text-slate-700 shadow-sm backdrop-blur transition hover:bg-slate-50 active:scale-95"
+            >
+              <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+                <path d="M3 3v5h5"></path>
+              </svg>
+              <span id="resetBtnText"></span>
+            </button>
+          </div>
+
+          <!-- Animation Playback Controls -->
+          <div class="border-t border-slate-100 bg-slate-50/80 px-4 py-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5">
+                <button id="prevStageBtn" type="button" class="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 active:scale-95"></button>
+                <button id="playPauseBtn" type="button" class="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-indigo-700 active:scale-95"></button>
+                <button id="replayBtn" type="button" class="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 active:scale-95"></button>
+                <button id="nextStageBtn" type="button" class="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 active:scale-95"></button>
+              </div>
+              <!-- Progress Indicator -->
+              <div class="flex items-center gap-2 text-xs font-medium text-slate-500">
+                <span id="stageCounterText"></span>
+              </div>
+            </div>
+
+            <!-- Layer Toggles -->
+            <div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-slate-200/70 pt-2.5 text-xs text-slate-600">
+              <label class="inline-flex cursor-pointer items-center gap-1.5 select-none">
+                <input id="toggleCircumcircle" type="checkbox" checked class="h-3.5 w-3.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+                <span id="lblCircumcircle"></span>
+              </label>
+              <label class="inline-flex cursor-pointer items-center gap-1.5 select-none">
+                <input id="toggleVectors" type="checkbox" checked class="h-3.5 w-3.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+                <span id="lblVectors"></span>
+              </label>
+              <label class="inline-flex cursor-pointer items-center gap-1.5 select-none">
+                <input id="toggleRhombus" type="checkbox" checked class="h-3.5 w-3.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+                <span id="lblRhombus"></span>
+              </label>
+              <label class="inline-flex cursor-pointer items-center gap-1.5 select-none">
+                <input id="toggleAllAltitudes" type="checkbox" class="h-3.5 w-3.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+                <span id="lblAllAltitudes"></span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Real-Time Numerical Verification Strip -->
+          <div class="grid grid-cols-3 divide-x divide-slate-200 border-t border-slate-200 bg-white text-center">
+            <div class="px-2 py-2.5">
+              <div id="metric1Label" class="text-[11px] font-medium text-slate-500"></div>
+              <div id="metric1Val" class="mt-0.5 font-mono text-xs font-bold text-indigo-700 sm:text-sm">—</div>
+            </div>
+            <div class="px-2 py-2.5">
+              <div id="metric2Label" class="text-[11px] font-medium text-slate-500"></div>
+              <div id="metric2Val" class="mt-0.5 font-mono text-xs font-bold text-emerald-700 sm:text-sm">—</div>
+            </div>
+            <div class="px-2 py-2.5">
+              <div id="metric3Label" class="text-[11px] font-medium text-slate-500"></div>
+              <div id="metric3Val" class="mt-0.5 font-mono text-xs font-bold text-rose-700 sm:text-sm">—</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Stage Caption / Visual Explanation Box -->
+        <div class="mt-4 rounded-2xl border border-indigo-100 bg-indigo-50/60 p-4 text-sm leading-relaxed text-indigo-950">
+          <div class="mb-1 flex items-center gap-2 font-bold text-indigo-800">
+            <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="12" y1="16" x2="12" y2="12"></line>
+              <line x1="12" y1="8" x2="12.01" y2="8"></line>
+            </svg>
+            <span id="visualCaptionTitle"></span>
+          </div>
+          <div id="visualCaptionBody" class="text-xs leading-relaxed text-indigo-900/90 sm:text-sm"></div>
+        </div>
+      </div>
+
+      <!-- Right Column: Complete Step-by-Step LaTeX Solutions -->
+      <div class="space-y-4 lg:col-span-6">
+        <div class="flex items-center justify-between">
+          <h2 id="solutionsHeading" class="text-base font-bold text-slate-900 sm:text-lg"></h2>
+          <span id="clickStepTip" class="text-xs font-medium text-slate-500"></span>
+        </div>
+
+        <!-- Solution Cards Container (Dynamically Populated & KaTeX-Rendered) -->
+        <div id="solutionsContainer" class="space-y-4"></div>
+
+        <!-- Bonus Insight Card: Rhombus & Euler Line -->
+        <div id="insightCard" class="rounded-2xl border border-amber-200/80 bg-gradient-to-br from-amber-50 to-orange-50/50 p-5 shadow-sm">
+          <div class="mb-2 flex items-center gap-2 text-sm font-bold text-amber-900">
+            <svg class="h-4 w-4 text-amber-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+            </svg>
+            <span id="insightTitle"></span>
+          </div>
+          <div id="insightBody" class="space-y-2 text-xs leading-relaxed text-amber-950/90 sm:text-sm"></div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <script>
+    /*************************************************************************
+     * 1. BILINGUAL CONTENT DICTIONARY (ENGLISH & TRADITIONAL CHINESE)
+     *    All mathematical expressions strictly use LaTeX delimiters ($...$, $$...$$).
+     *************************************************************************/
+    const CONTENT = {
+      en: {
+        headerTitle: "Triangle Vectors & Euler Line Proof",
+        headerSubtitle: "Interactive Step-by-Step Geometry & Vector Analysis",
+        langToggleLabel: "繁體中文",
+        problemBadge: "Question 12",
+        totalMarksBadge: "Total: 12 marks",
+        dragHint: "Drag A, B, C!",
+        resetBtn: "Reset",
+        prevBtn: "← Prev",
+        nextBtn: "Next →",
+        playBtn: "Auto-Play",
+        pauseBtn: "Pause",
+        replayBtn: "Replay",
+        lblCircumcircle: "Circumcircle",
+        lblVectors: "Vectors $\\mathbf{a},\\mathbf{b},\\mathbf{c}$",
+        lblRhombus: "Rhombus Visual",
+        lblAllAltitudes: "All 3 Altitudes",
+        metric1Label: "Radii $|\\mathbf{a}|=|\\mathbf{b}|=|\\mathbf{c}|$",
+        metric2Label: "Ratio $FG : GO$",
+        metric3Label: "$\\overrightarrow{AF} \\cdot \\overrightarrow{BC}$",
+        visualCaptionTitle: "What the Animation Shows",
+        solutionsHeading: "Complete Step-by-Step Solutions",
+        clickStepTip: "Click any part to sync the diagram",
+        acuteToast: "Keep $\\triangle ABC$ acute-angled (all angles $< 90^\\circ$)!",
+        problemHTML: `
+          <p>
+            Figure 6 shows an acute-angled scalene triangle $\\triangle ABC$, where $D$ is the mid-point of $AB$, $G$ is the centroid and $O$ is the circumcentre. Let $\\overrightarrow{OA} = \\mathbf{a}$, $\\overrightarrow{OB} = \\mathbf{b}$ and $\\overrightarrow{OC} = \\mathbf{c}$.
+          </p>
+          <div class="mt-3 space-y-2 rounded-xl bg-slate-50 p-3.5 ring-1 ring-slate-200/70">
+            <div class="flex justify-between gap-3">
+              <div><span class="font-bold text-slate-900">(a)</span> Express $\\overrightarrow{AG}$ in terms of $\\mathbf{a}$, $\\mathbf{b}$ and $\\mathbf{c}$.</div>
+              <span class="shrink-0 font-semibold text-slate-500">(3 marks)</span>
+            </div>
+            <div class="border-t border-slate-200/70 pt-2">
+              <p><span class="font-bold text-slate-900">(b)</span> It is given that $E$ is a point on $AB$ such that $CE$ is an altitude. Extend $OG$ to meet $CE$ at $F$.</p>
+              <div class="mt-1.5 space-y-1.5 pl-4 sm:pl-6">
+                <div class="flex justify-between gap-3">
+                  <div><span class="font-bold text-slate-900">(i)</span> Prove that $\\triangle DOG \\sim \\triangle CFG$. Hence find $FG : GO$.</div>
+                </div>
+                <div class="flex justify-between gap-3">
+                  <div><span class="font-bold text-slate-900">(ii)</span> Show that $\\overrightarrow{AF} = \\mathbf{b} + \\mathbf{c}$. Hence prove that $F$ is the orthocentre of $\\triangle ABC$.</div>
+                  <span class="shrink-0 font-semibold text-slate-500">(9 marks)</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        `,
+        stages: [
+          {
+            pill: "Setup",
+            shortTab: "0. Setup",
+            heading: "Acute Triangle, Centroid $G$ & Circumcentre $O$",
+            caption: "Triangle $\\triangle ABC$ is inscribed in its circumcircle centred at $O$, so $|\\mathbf{a}| = |\\mathbf{b}| = |\\mathbf{c}| = R$. Point $D$ is the mid-point of $AB$, and $G$ is the centroid (intersection of medians). Try dragging vertices $A$, $B$, or $C$!"
+          },
+          {
+            pill: "Part (a)",
+            shortTab: "1. Part (a)",
+            heading: "Expressing $\\overrightarrow{AG}$ in Terms of $\\mathbf{a}, \\mathbf{b}, \\mathbf{c}$",
+            caption: "First locate mid-point $D$ via $\\overrightarrow{OD} = \\frac{\\mathbf{a}+\\mathbf{b}}{2}$. Since centroid $G$ divides median $CD$ in the ratio $CG : GD = 2 : 1$, the section formula yields $\\overrightarrow{OG} = \\frac{\\mathbf{a}+\\mathbf{b}+\\mathbf{c}}{3}$. Subtracting $\\overrightarrow{OA} = \\mathbf{a}$ gives $\\overrightarrow{AG}$ (highlighted in amber)."
+          },
+          {
+            pill: "Part (b)(i)",
+            shortTab: "2. Part (b)(i)",
+            heading: "Similar Triangles $\\triangle DOG \\sim \\triangle CFG$",
+            caption: "Both $OD$ (perpendicular bisector of $AB$) and $CE$ (altitude) are perpendicular to $AB$, hence $OD \\parallel CF$. Extending $OG$ to meet $CE$ at $F$ creates vertically opposite angles at $G$ and alternate interior angles, proving $\\triangle DOG \\sim \\triangle CFG$ and $FG : GO = CG : GD = 2 : 1$."
+          },
+          {
+            pill: "Part (b)(ii) · 1",
+            shortTab: "3. Show AF = b+c",
+            heading: "Scaling Along the Euler Line: $\\overrightarrow{AF} = \\mathbf{b} + \\mathbf{c}$",
+            caption: "Since $O, G, F$ are collinear with $FG : GO = 2 : 1$, we have $\\overrightarrow{OF} = 3\\overrightarrow{OG} = \\mathbf{a} + \\mathbf{b} + \\mathbf{c}$. Subtracting $\\overrightarrow{OA} = \\mathbf{a}$ leaves $\\overrightarrow{AF} = \\mathbf{b} + \\mathbf{c}$ — visually equal to the diagonal of the parallelogram formed by $\\mathbf{b}$ and $\\mathbf{c}$!"
+          },
+          {
+            pill: "Part (b)(ii) · 2",
+            shortTab: "4. Orthocentre F",
+            heading: "Dot Product Proof: $AF \\perp BC \\implies F$ is Orthocentre",
+            caption: "Because $|\\mathbf{b}| = |\\mathbf{c}| = R$, the parallelogram of $\\mathbf{b}$ and $\\mathbf{c}$ is a rhombus! Its diagonals $\\mathbf{b}+\\mathbf{c}$ (parallel to $\\overrightarrow{AF}$) and $\\mathbf{c}-\\mathbf{b}$ ($= \\overrightarrow{BC}$) are perpendicular: $\\overrightarrow{AF} \\cdot \\overrightarrow{BC} = |\\mathbf{c}|^2 - |\\mathbf{b}|^2 = 0$. Since $F$ lies on two altitudes ($CE$ and $AF$), $F$ is the orthocentre!"
+          }
+        ],
+        solutions: [
+          {
+            stageIndex: 1,
+            badge: "Part (a)",
+            badgeColor: "bg-amber-100 text-amber-800 border-amber-200",
+            title: "Express $\\overrightarrow{AG}$ in terms of $\\mathbf{a}$, $\\mathbf{b}$ and $\\mathbf{c}$",
+            marks: "3 marks",
+            bodyHTML: `
+              <div class="space-y-3">
+                <div>
+                  <p class="font-semibold text-slate-800">Step 1: Find $\\overrightarrow{OD}$ using the mid-point formula</p>
+                  <p class="mt-1">Since $D$ is the mid-point of $AB$,</p>
+                  $$\\overrightarrow{OD} = \\frac{\\overrightarrow{OA} + \\overrightarrow{OB}}{2} = \\frac{\\mathbf{a} + \\mathbf{b}}{2}$$
+                </div>
+                <div>
+                  <p class="font-semibold text-slate-800">Step 2: Find $\\overrightarrow{OG}$ using the centroid property</p>
+                  <p class="mt-1">Since $G$ is the centroid of $\\triangle ABC$, $G$ lies on the median $CD$ and divides $CD$ in the ratio $CG : GD = 2 : 1$. By the section formula:</p>
+                  $$\\overrightarrow{OG} = \\frac{1 \\cdot \\overrightarrow{OC} + 2 \\cdot \\overrightarrow{OD}}{1 + 2} = \\frac{\\mathbf{c} + 2\\left(\\dfrac{\\mathbf{a} + \\mathbf{b}}{2}\\right)}{3} = \\frac{\\mathbf{a} + \\mathbf{b} + \\mathbf{c}}{3}$$
+                </div>
+                <div>
+                  <p class="font-semibold text-slate-800">Step 3: Express $\\overrightarrow{AG}$ by vector subtraction</p>
+                  $$\\overrightarrow{AG} = \\overrightarrow{OG} - \\overrightarrow{OA} = \\frac{\\mathbf{a} + \\mathbf{b} + \\mathbf{c}}{3} - \\mathbf{a} = \\frac{-2\\mathbf{a} + \\mathbf{b} + \\mathbf{c}}{3}$$
+                  <div class="mt-2 rounded-xl bg-amber-50/80 px-3.5 py-2 text-center font-medium text-amber-950 ring-1 ring-amber-200">
+                    $$\\overrightarrow{AG} = -\\frac{2}{3}\\mathbf{a} + \\frac{1}{3}\\mathbf{b} + \\frac{1}{3}\\mathbf{c}$$
+                  </div>
+                </div>
+              </div>
+            `
+          },
+          {
+            stageIndex: 2,
+            badge: "Part (b)(i)",
+            badgeColor: "bg-teal-100 text-teal-800 border-teal-200",
+            title: "Prove $\\triangle DOG \\sim \\triangle CFG$ and find $FG : GO$",
+            marks: "4 marks",
+            bodyHTML: `
+              <div class="space-y-3">
+                <div>
+                  <p class="font-semibold text-slate-800">Step 1: Show that $OD \\parallel CF$</p>
+                  <ul class="mt-1 list-disc space-y-1 pl-5">
+                    <li>Since $O$ is the circumcentre of $\\triangle ABC$ and $D$ is the mid-point of chord $AB$, $OD \\perp AB$ <em>(line joining centre to mid-point of chord $\\perp$ chord)</em>.</li>
+                    <li>Since $CE$ is an altitude to $AB$ and $F$ lies on $CE$, we have $CF \\perp AB$.</li>
+                    <li>Therefore, $OD \\parallel CF$.</li>
+                  </ul>
+                </div>
+                <div>
+                  <p class="font-semibold text-slate-800">Step 2: Prove $\\triangle DOG \\sim \\triangle CFG$</p>
+                  <p class="mt-1">Note that $D, G, C$ are collinear (median $CD$) and $O, G, F$ are collinear. In $\\triangle DOG$ and $\\triangle CFG$:</p>
+                  <ul class="mt-1.5 space-y-1 rounded-xl bg-slate-50 p-3 text-slate-800 ring-1 ring-slate-200/70">
+                    <li>$\\angle DGO = \\angle CGF$ <span class="text-slate-500">(vert. opp. $\\angle$s)</span></li>
+                    <li>$\\angle GDO = \\angle GCF$ <span class="text-slate-500">(alt. $\\angle$s, $OD \\parallel CF$)</span></li>
+                    <li>$\\angle DOG = \\angle CFG$ <span class="text-slate-500">(alt. $\\angle$s, $OD \\parallel CF$)</span></li>
+                  </ul>
+                  <p class="mt-2">Therefore, $\\triangle DOG \\sim \\triangle CFG$ <span class="text-slate-500">(AAA)</span>.</p>
+                </div>
+                <div>
+                  <p class="font-semibold text-slate-800">Step 3: Deduce the ratio $FG : GO$</p>
+                  <p class="mt-1">By corresponding sides of similar triangles and the centroid ratio $CG : GD = 2 : 1$:</p>
+                  $$\\frac{FG}{GO} = \\frac{CG}{GD} = \\frac{2}{1}$$
+                  <div class="mt-2 rounded-xl bg-teal-50/80 px-3.5 py-2 text-center font-medium text-teal-950 ring-1 ring-teal-200">
+                    $$\\therefore \\quad FG : GO = 2 : 1$$
+                  </div>
+                </div>
+              </div>
+            `
+          },
+          {
+            stageIndex: 3,
+            badge: "Part (b)(ii) · Step 1",
+            badgeColor: "bg-indigo-100 text-indigo-800 border-indigo-200",
+            title: "Show that $\\overrightarrow{AF} = \\mathbf{b} + \\mathbf{c}$",
+            marks: "2 marks",
+            bodyHTML: `
+              <div class="space-y-3">
+                <div>
+                  <p class="font-semibold text-slate-800">Step 1: Find $\\overrightarrow{OF}$ using $FG : GO = 2 : 1$</p>
+                  <p class="mt-1">Since $OG$ is extended to meet $CE$ at $F$ with $FG : GO = 2 : 1$, the vector $\\overrightarrow{GF} = 2\\overrightarrow{OG}$. Hence:</p>
+                  $$\\overrightarrow{OF} = \\overrightarrow{OG} + \\overrightarrow{GF} = 3\\overrightarrow{OG} = 3\\left(\\frac{\\mathbf{a} + \\mathbf{b} + \\mathbf{c}}{3}\\right) = \\mathbf{a} + \\mathbf{b} + \\mathbf{c}$$
+                </div>
+                <div>
+                  <p class="font-semibold text-slate-800">Step 2: Compute $\\overrightarrow{AF}$</p>
+                  $$\\overrightarrow{AF} = \\overrightarrow{OF} - \\overrightarrow{OA} = (\\mathbf{a} + \\mathbf{b} + \\mathbf{c}) - \\mathbf{a} = \\mathbf{b} + \\mathbf{c}$$
+                  <p class="mt-1.5 text-xs text-slate-500"><em>Alternative using (a):</em> $\\overrightarrow{AF} = \\overrightarrow{AG} + \\overrightarrow{GF} = \\dfrac{-2\\mathbf{a}+\\mathbf{b}+\\mathbf{c}}{3} + 2\\left(\\dfrac{\\mathbf{a}+\\mathbf{b}+\\mathbf{c}}{3}\\right) = \\mathbf{b} + \\mathbf{c}$.</p>
+                </div>
+              </div>
+            `
+          },
+          {
+            stageIndex: 4,
+            badge: "Part (b)(ii) · Step 2",
+            badgeColor: "bg-rose-100 text-rose-800 border-rose-200",
+            title: "Prove that $F$ is the orthocentre of $\\triangle ABC$",
+            marks: "3 marks",
+            bodyHTML: `
+              <div class="space-y-3">
+                <div>
+                  <p class="font-semibold text-slate-800">Step 1: Evaluate the dot product $\\overrightarrow{AF} \\cdot \\overrightarrow{BC}$</p>
+                  <p class="mt-1">Note that $\\overrightarrow{BC} = \\overrightarrow{OC} - \\overrightarrow{OB} = \\mathbf{c} - \\mathbf{b}$. Taking the dot product with $\\overrightarrow{AF} = \\mathbf{b} + \\mathbf{c}$:</p>
+                  $$\\overrightarrow{AF} \\cdot \\overrightarrow{BC} = (\\mathbf{b} + \\mathbf{c}) \\cdot (\\mathbf{c} - \\mathbf{b}) = \\mathbf{c} \\cdot \\mathbf{c} - \\mathbf{b} \\cdot \\mathbf{b} = |\\mathbf{c}|^2 - |\\mathbf{b}|^2$$
+                </div>
+                <div>
+                  <p class="font-semibold text-slate-800">Step 2: Use the circumcentre property</p>
+                  <p class="mt-1">Since $O$ is the circumcentre of $\\triangle ABC$, $OB = OC$ (radii of the circumcircle), so $|\\mathbf{b}| = |\\mathbf{c}|$. Therefore:</p>
+                  $$\\overrightarrow{AF} \\cdot \\overrightarrow{BC} = |\\mathbf{c}|^2 - |\\mathbf{b}|^2 = 0$$
+                  <p class="mt-1">Since $\\triangle ABC$ is acute-angled, $F \\neq A$ and $B \\neq C$ (so $\\overrightarrow{AF} \\neq \\mathbf{0}$ and $\\overrightarrow{BC} \\neq \\mathbf{0}$). Thus, $AF \\perp BC$.</p>
+                </div>
+                <div>
+                  <p class="font-semibold text-slate-800">Step 3: Conclude $F$ is the orthocentre</p>
+                  <p class="mt-1">Since $AF \\perp BC$, the line $AF$ is the altitude from $A$ to $BC$. Given that $F$ also lies on the altitude $CE$ (from $C$ to $AB$), $F$ is the point of intersection of two altitudes of $\\triangle ABC$.</p>
+                  <div class="mt-2 rounded-xl bg-rose-50/80 px-3.5 py-2 text-center font-semibold text-rose-950 ring-1 ring-rose-200">
+                    Hence, $F$ is the orthocentre of $\\triangle ABC$. $\\blacksquare$
+                  </div>
+                </div>
+              </div>
+            `
+          }
+        ],
+        insightTitle: "Geometric Intuition: The Rhombus & Euler Line",
+        insightBody: `
+          <p><strong>1. Why does $(\\mathbf{b}+\\mathbf{c}) \\cdot (\\mathbf{c}-\\mathbf{b}) = 0$?</strong> Because $|\\mathbf{b}| = |\\mathbf{c}| = R$, the vectors $\\mathbf{b}$ and $\\mathbf{c}$ span a <em>rhombus</em>! Its two diagonals are $\\mathbf{b}+\\mathbf{c}$ (parallel to $\\overrightarrow{AF}$) and $\\mathbf{c}-\\mathbf{b}$ ($= \\overrightarrow{BC}$), and the diagonals of any rhombus are always perpendicular.</p>
+          <p><strong>2. The Euler Line:</strong> You have just proven Leonhard Euler's famous 1765 theorem! In every non-equilateral triangle, the circumcentre $O$, centroid $G$, and orthocentre $F$ (often denoted $H$) are always collinear with $FG : GO = 2 : 1$.</p>
+        `
+      },
+
+      zh: {
+        headerTitle: "三角形向量與歐拉線互動詳解",
+        headerSubtitle: "逐步幾何證明與即時動態向量模擬",
+        langToggleLabel: "English",
+        problemBadge: "第 12 題",
+        totalMarksBadge: "總分：12 分",
+        dragHint: "可拖曳頂點 A、B、C！",
+        resetBtn: "重設",
+        prevBtn: "← 上一步",
+        nextBtn: "下一步 →",
+        playBtn: "自動播放",
+        pauseBtn: "暫停",
+        replayBtn: "重播",
+        lblCircumcircle: "外接圓",
+        lblVectors: "向量 $\\mathbf{a},\\mathbf{b},\\mathbf{c}$",
+        lblRhombus: "菱形視覺提示",
+        lblAllAltitudes: "顯示全部三條高線",
+        metric1Label: "外接圓半徑 $|\\mathbf{a}|=|\\mathbf{b}|=|\\mathbf{c}|$",
+        metric2Label: "長度比 $FG : GO$",
+        metric3Label: "數量積 $\\overrightarrow{AF} \\cdot \\overrightarrow{BC}$",
+        visualCaptionTitle: "互動動畫重點說明",
+        solutionsHeading: "完整分步解答",
+        clickStepTip: "點擊任何部分即可同步動畫",
+        acuteToast: "請保持 $\\triangle ABC$ 為銳角三角形（各內角 $< 90^\\circ$）！",
+        problemHTML: `
+          <p>
+            圖 6 所示為一銳角不等邊三角形 $\\triangle ABC$，其中 $D$ 為 $AB$ 的中點，$G$ 為形心，而 $O$ 為外心。設 $\\overrightarrow{OA} = \\mathbf{a}$、$\\overrightarrow{OB} = \\mathbf{b}$ 及 $\\overrightarrow{OC} = \\mathbf{c}$。
+          </p>
+          <div class="mt-3 space-y-2 rounded-xl bg-slate-50 p-3.5 ring-1 ring-slate-200/70">
+            <div class="flex justify-between gap-3">
+              <div><span class="font-bold text-slate-900">(a)</span> 試以 $\\mathbf{a}$、$\\mathbf{b}$ 及 $\\mathbf{c}$ 表示 $\\overrightarrow{AG}$。</div>
+              <span class="shrink-0 font-semibold text-slate-500">（3 分）</span>
+            </div>
+            <div class="border-t border-slate-200/70 pt-2">
+              <p><span class="font-bold text-slate-900">(b)</span> 已知 $E$ 為 $AB$ 上的一點使得 $CE$ 為一條高線。延長 $OG$ 並與 $CE$ 相交於 $F$。</p>
+              <div class="mt-1.5 space-y-1.5 pl-4 sm:pl-6">
+                <div class="flex justify-between gap-3">
+                  <div><span class="font-bold text-slate-900">(i)</span> 證明 $\\triangle DOG \\sim \\triangle CFG$。由此，求 $FG : GO$。</div>
+                </div>
+                <div class="flex justify-between gap-3">
+                  <div><span class="font-bold text-slate-900">(ii)</span> 證明 $\\overrightarrow{AF} = \\mathbf{b} + \\mathbf{c}$。由此，證明 $F$ 為 $\\triangle ABC$ 的垂心。</div>
+                  <span class="shrink-0 font-semibold text-slate-500">（9 分）</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        `,
+        stages: [
+          {
+            pill: "題目設定",
+            shortTab: "0. 題目圖形",
+            heading: "銳角三角形、形心 $G$ 與外心 $O$",
+            caption: "$\\triangle ABC$ 內接於以 $O$ 為圓心的外接圓，因此 $|\\mathbf{a}| = |\\mathbf{b}| = |\\mathbf{c}| = R$。點 $D$ 為 $AB$ 的中點，而 $G$ 為形心（三條中線的交點）。歡迎直接拖曳頂點 $A$、$B$ 或 $C$ 觀察即時變化！"
+          },
+          {
+            pill: "第 (a) 部分",
+            shortTab: "1. (a) 部分",
+            heading: "以 $\\mathbf{a}, \\mathbf{b}, \\mathbf{c}$ 表示 $\\overrightarrow{AG}$",
+            caption: "先由中點公式得 $\\overrightarrow{OD} = \\frac{\\mathbf{a}+\\mathbf{b}}{2}$。由於形心 $G$ 按 $CG : GD = 2 : 1$ 的比例分割中線 $CD$，利用截點公式可得 $\\overrightarrow{OG} = \\frac{\\mathbf{a}+\\mathbf{b}+\\mathbf{c}}{3}$，再減去 $\\overrightarrow{OA} = \\mathbf{a}$ 即得橙色向量 $\\overrightarrow{AG}$。"
+          },
+          {
+            pill: "第 (b)(i) 部分",
+            shortTab: "2. (b)(i) 相似",
+            heading: "證明相似三角形 $\\triangle DOG \\sim \\triangle CFG$",
+            caption: "由於 $OD$（$AB$ 的垂直平分線）與 $CE$（高線）同時垂直於 $AB$，故 $OD \\parallel CF$。延長 $OG$ 交 $CE$ 於 $F$ 後，兩組內錯角及一組對頂角相等，得證 $\\triangle DOG \\sim \\triangle CFG$，並推出 $FG : GO = CG : GD = 2 : 1$。"
+          },
+          {
+            pill: "第 (b)(ii) · 步驟 1",
+            shortTab: "3. 證 AF = b+c",
+            heading: "沿歐拉線伸長：證明 $\\overrightarrow{AF} = \\mathbf{b} + \\mathbf{c}$",
+            caption: "因為 $O、G、F$ 共線且 $FG : GO = 2 : 1$，所以 $\\overrightarrow{OF} = 3\\overrightarrow{OG} = \\mathbf{a} + \\mathbf{b} + \\mathbf{c}$。減去 $\\overrightarrow{OA} = \\mathbf{a}$ 後得出 $\\overrightarrow{AF} = \\mathbf{b} + \\mathbf{c}$，在圖中正好等同於以 $\\mathbf{b}$ 和 $\\mathbf{c}$ 為鄰邊的平行四邊形之對角線！"
+          },
+          {
+            pill: "第 (b)(ii) · 步驟 2",
+            shortTab: "4. 證 F 為垂心",
+            heading: "數量積證明：$AF \\perp BC \\implies F$ 為垂心",
+            caption: "由於 $|\\mathbf{b}| = |\\mathbf{c}| = R$，由 $\\mathbf{b}$ 和 $\\mathbf{c}$ 張成的平行四邊形其實是一個菱形！它的兩條對角線 $\\mathbf{b}+\\mathbf{c}$（平行於 $\\overrightarrow{AF}$）與 $\\mathbf{c}-\\mathbf{b}$（即 $\\overrightarrow{BC}$）互相垂直：$\\overrightarrow{AF} \\cdot \\overrightarrow{BC} = |\\mathbf{c}|^2 - |\\mathbf{b}|^2 = 0$。因 $F$ 同時位於兩條高線 $CE$ 與 $AF$ 上，故 $F$ 為垂心！"
+          }
+        ],
+        solutions: [
+          {
+            stageIndex: 1,
+            badge: "(a) 部分",
+            badgeColor: "bg-amber-100 text-amber-800 border-amber-200",
+            title: "以 $\\mathbf{a}$、$\\mathbf{b}$ 及 $\\mathbf{c}$ 表示 $\\overrightarrow{AG}$",
+            marks: "3 分",
+            bodyHTML: `
+              <div class="space-y-3">
+                <div>
+                  <p class="font-semibold text-slate-800">步驟 1：利用中點公式求 $\\overrightarrow{OD}$</p>
+                  <p class="mt-1">由於 $D$ 為 $AB$ 的中點，</p>
+                  $$\\overrightarrow{OD} = \\frac{\\overrightarrow{OA} + \\overrightarrow{OB}}{2} = \\frac{\\mathbf{a} + \\mathbf{b}}{2}$$
+                </div>
+                <div>
+                  <p class="font-semibold text-slate-800">步驟 2：利用形心性質求 $\\overrightarrow{OG}$</p>
+                  <p class="mt-1">由於 $G$ 為 $\\triangle ABC$ 的形心，$G$ 位於中線 $CD$ 上且滿足 $CG : GD = 2 : 1$。由截點公式得：</p>
+                  $$\\overrightarrow{OG} = \\frac{1 \\cdot \\overrightarrow{OC} + 2 \\cdot \\overrightarrow{OD}}{1 + 2} = \\frac{\\mathbf{c} + 2\\left(\\dfrac{\\mathbf{a} + \\mathbf{b}}{2}\\right)}{3} = \\frac{\\mathbf{a} + \\mathbf{b} + \\mathbf{c}}{3}$$
+                </div>
+                <div>
+                  <p class="font-semibold text-slate-800">步驟 3：以向量減法求 $\\overrightarrow{AG}$</p>
+                  $$\\overrightarrow{AG} = \\overrightarrow{OG} - \\overrightarrow{OA} = \\frac{\\mathbf{a} + \\mathbf{b} + \\mathbf{c}}{3} - \\mathbf{a} = \\frac{-2\\mathbf{a} + \\mathbf{b} + \\mathbf{c}}{3}$$
+                  <div class="mt-2 rounded-xl bg-amber-50/80 px-3.5 py-2 text-center font-medium text-amber-950 ring-1 ring-amber-200">
+                    $$\\overrightarrow{AG} = -\\frac{2}{3}\\mathbf{a} + \\frac{1}{3}\\mathbf{b} + \\frac{1}{3}\\mathbf{c}$$
+                  </div>
+                </div>
+              </div>
+            `
+          },
+          {
+            stageIndex: 2,
+            badge: "(b)(i) 部分",
+            badgeColor: "bg-teal-100 text-teal-800 border-teal-200",
+            title: "證明 $\\triangle DOG \\sim \\triangle CFG$，並求 $FG : GO$",
+            marks: "4 分",
+            bodyHTML: `
+              <div class="space-y-3">
+                <div>
+                  <p class="font-semibold text-slate-800">步驟 1：證明 $OD \\parallel CF$</p>
+                  <ul class="mt-1 list-disc space-y-1 pl-5">
+                    <li>由於 $O$ 為 $\\triangle ABC$ 的外心，而 $D$ 為弦 $AB$ 的中點，故 $OD \\perp AB$ <em>（圓心至弦中點的連線垂直弦）</em>。</li>
+                    <li>由於 $CE$ 為 $AB$ 上的高線，且 $F$ 在 $CE$ 上，故 $CF \\perp AB$。</li>
+                    <li>因此，$OD \\parallel CF$。</li>
+                  </ul>
+                </div>
+                <div>
+                  <p class="font-semibold text-slate-800">步驟 2：證明 $\\triangle DOG \\sim \\triangle CFG$</p>
+                  <p class="mt-1">留意 $D、G、C$ 共線（中線 $CD$）且 $O、G、F$ 共線。在 $\\triangle DOG$ 與 $\\triangle CFG$ 中：</p>
+                  <ul class="mt-1.5 space-y-1 rounded-xl bg-slate-50 p-3 text-slate-800 ring-1 ring-slate-200/70">
+                    <li>$\\angle DGO = \\angle CGF$ <span class="text-slate-500">（對頂角）</span></li>
+                    <li>$\\angle GDO = \\angle GCF$ <span class="text-slate-500">（內錯角，$OD \\parallel CF$）</span></li>
+                    <li>$\\angle DOG = \\angle CFG$ <span class="text-slate-500">（內錯角，$OD \\parallel CF$）</span></li>
+                  </ul>
+                  <p class="mt-2">因此，$\\triangle DOG \\sim \\triangle CFG$ <span class="text-slate-500">（等角 / AAA）</span>。</p>
+                </div>
+                <div>
+                  <p class="font-semibold text-slate-800">步驟 3：求比值 $FG : GO$</p>
+                  <p class="mt-1">由相似三角形的對應邊及形心性質 $CG : GD = 2 : 1$ 可得：</p>
+                  $$\\frac{FG}{GO} = \\frac{CG}{GD} = \\frac{2}{1}$$
+                  <div class="mt-2 rounded-xl bg-teal-50/80 px-3.5 py-2 text-center font-medium text-teal-950 ring-1 ring-teal-200">
+                    $$\\therefore \\quad FG : GO = 2 : 1$$
+                  </div>
+                </div>
+              </div>
+            `
+          },
+          {
+            stageIndex: 3,
+            badge: "(b)(ii) · 步驟 1",
+            badgeColor: "bg-indigo-100 text-indigo-800 border-indigo-200",
+            title: "證明 $\\overrightarrow{AF} = \\mathbf{b} + \\mathbf{c}$",
+            marks: "2 分",
+            bodyHTML: `
+              <div class="space-y-3">
+                <div>
+                  <p class="font-semibold text-slate-800">步驟 1：利用 $FG : GO = 2 : 1$ 求 $\\overrightarrow{OF}$</p>
+                  <p class="mt-1">由於 $F$ 在 $OG$ 的延長線上，且 $FG : GO = 2 : 1$，故 $\\overrightarrow{GF} = 2\\overrightarrow{OG}$，因此：</p>
+                  $$\\overrightarrow{OF} = \\overrightarrow{OG} + \\overrightarrow{GF} = 3\\overrightarrow{OG} = 3\\left(\\frac{\\mathbf{a} + \\mathbf{b} + \\mathbf{c}}{3}\\right) = \\mathbf{a} + \\mathbf{b} + \\mathbf{c}$$
+                </div>
+                <div>
+                  <p class="font-semibold text-slate-800">步驟 2：計算 $\\overrightarrow{AF}$</p>
+                  $$\\overrightarrow{AF} = \\overrightarrow{OF} - \\overrightarrow{OA} = (\\mathbf{a} + \\mathbf{b} + \\mathbf{c}) - \\mathbf{a} = \\mathbf{b} + \\mathbf{c}$$
+                  <p class="mt-1.5 text-xs text-slate-500"><em>另解（利用 (a) 部結果）：</em> $\\overrightarrow{AF} = \\overrightarrow{AG} + \\overrightarrow{GF} = \\dfrac{-2\\mathbf{a}+\\mathbf{b}+\\mathbf{c}}{3} + 2\\left(\\dfrac{\\mathbf{a}+\\mathbf{b}+\\mathbf{c}}{3}\\right) = \\mathbf{b} + \\mathbf{c}$。</p>
+                </div>
+              </div>
+            `
+          },
+          {
+            stageIndex: 4,
+            badge: "(b)(ii) · 步驟 2",
+            badgeColor: "bg-rose-100 text-rose-800 border-rose-200",
+            title: "證明 $F$ 為 $\\triangle ABC$ 的垂心",
+            marks: "3 分",
+            bodyHTML: `
+              <div class="space-y-3">
+                <div>
+                  <p class="font-semibold text-slate-800">步驟 1：計算數量積 $\\overrightarrow{AF} \\cdot \\overrightarrow{BC}$</p>
+                  <p class="mt-1">留意 $\\overrightarrow{BC} = \\overrightarrow{OC} - \\overrightarrow{OB} = \\mathbf{c} - \\mathbf{b}$。與 $\\overrightarrow{AF} = \\mathbf{b} + \\mathbf{c}$ 作數量積：</p>
+                  $$\\overrightarrow{AF} \\cdot \\overrightarrow{BC} = (\\mathbf{b} + \\mathbf{c}) \\cdot (\\mathbf{c} - \\mathbf{b}) = \\mathbf{c} \\cdot \\mathbf{c} - \\mathbf{b} \\cdot \\mathbf{b} = |\\mathbf{c}|^2 - |\\mathbf{b}|^2$$
+                </div>
+                <div>
+                  <p class="font-semibold text-slate-800">步驟 2：運用外心性質</p>
+                  <p class="mt-1">由於 $O$ 為 $\\triangle ABC$ 的外心，$OB = OC$（外接圓半徑），即 $|\\mathbf{b}| = |\\mathbf{c}|$。故此：</p>
+                  $$\\overrightarrow{AF} \\cdot \\overrightarrow{BC} = |\\mathbf{c}|^2 - |\\mathbf{b}|^2 = 0$$
+                  <p class="mt-1">因 $\\triangle ABC$ 為銳角三角形，$F \\neq A$ 且 $B \\neq C$（即 $\\overrightarrow{AF} \\neq \\mathbf{0}$ 且 $\\overrightarrow{BC} \\neq \\mathbf{0}$），由此得 $AF \\perp BC$。</p>
+                </div>
+                <div>
+                  <p class="font-semibold text-slate-800">步驟 3：總結 $F$ 為垂心</p>
+                  <p class="mt-1">由於 $AF \\perp BC$，直線 $AF$ 為由 $A$ 至 $BC$ 的高線。已知 $F$ 同時位於由 $C$ 至 $AB$ 的高線 $CE$ 上，故 $F$ 為 $\\triangle ABC$ 兩條高線的交點。</p>
+                  <div class="mt-2 rounded-xl bg-rose-50/80 px-3.5 py-2 text-center font-semibold text-rose-950 ring-1 ring-rose-200">
+                    因此，$F$ 為 $\\triangle ABC$ 的垂心。$\\blacksquare$
+                  </div>
+                </div>
+              </div>
+            `
+          }
+        ],
+        insightTitle: "幾何直觀：菱形對角線與歐拉線",
+        insightBody: `
+          <p><strong>1. 為何 $(\\mathbf{b}+\\mathbf{c}) \\cdot (\\mathbf{c}-\\mathbf{b}) = 0$？</strong> 因為 $|\\mathbf{b}| = |\\mathbf{c}| = R$，向量 $\\mathbf{b}$ 與 $\\mathbf{c}$ 張成的四邊形正好是一個<em>菱形</em>！它的兩條對角線分別為 $\\mathbf{b}+\\mathbf{c}$（與 $\\overrightarrow{AF}$ 平行）及 $\\mathbf{c}-\\mathbf{b}$（即 $\\overrightarrow{BC}$），而菱形的對角線必然互相垂直。</p>
+          <p><strong>2. 歐拉線（Euler Line）：</strong> 這道題其實證明了數學家歐拉於 1765 年發現的著名定理——在任何非等邊三角形中，外心 $O$、形心 $G$ 與垂心 $F$（常記作 $H$）必共線，且恆滿足 $FG : GO = 2 : 1$。</p>
+        `
+      }
+    };
+
+    /*************************************************************************
+     * 2. APPLICATION STATE & GEOMETRY CONFIGURATION
+     *************************************************************************/
+    const DEFAULT_VERTS = {
+      // Normalized coordinates (0..1) carefully chosen to match Figure 6
+      // and keep the entire circumcircle visible inside the canvas
+      A: { x: 0.15, y: 0.70 },
+      B: { x: 0.85, y: 0.70 },
+      C: { x: 0.36, y: 0.24 }
+    };
+
+    const state = {
+      lang: 'en',              // 'en' or 'zh'
+      stage: 0,                // 0..4
+      stageProgress: 0,        // 0..1 animation progress for current stage
+      autoPlay: false,         // Auto-advance through stages
+      autoHoldTimer: 0,        // Delay before advancing in autoPlay
+      lastTimestamp: 0,
+      draggingVertex: null,    // 'A', 'B', 'C', or null
+      hoverVertex: null,
+      showCircumcircle: true,
+      showVectors: true,
+      showRhombus: true,
+      showAllAltitudes: false,
+      verts: {
+        A: { ...DEFAULT_VERTS.A },
+        B: { ...DEFAULT_VERTS.B },
+        C: { ...DEFAULT_VERTS.C }
+      }
+    };
+
+    let toastTimeout = null;
+
+    // Canvas & Context
+    const canvas = document.getElementById('geoCanvas');
+    const ctx = canvas.getContext('2d');
+    let canvasWidth = 600;
+    let canvasHeight = 450;
+
+    /*************************************************************************
+     * 3. MATHEMATICAL & GEOMETRIC UTILITIES
+     *************************************************************************/
+    const sub = (p, q) => ({ x: p.x - q.x, y: p.y - q.y });
+    const add = (p, q) => ({ x: p.x + q.x, y: p.y + q.y });
+    const scale = (p, s) => ({ x: p.x * s, y: p.y * s });
+    const dot = (p, q) => p.x * q.x + p.y * q.y;
+    const dist = (p, q) => Math.hypot(p.x - q.x, p.y - q.y);
+    const lerp = (a, b, t) => a + (b - a) * t;
+    const lerpPt = (p, q, t) => ({ x: lerp(p.x, q.x, t), y: lerp(p.y, q.y, t) });
+    const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+    const easeOutCubic = (t) => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
+
+    /**
+     * Converts normalized vertex coordinates to pixel coordinates on the canvas
+     */
+    function toPx(pt) {
+      return { x: pt.x * canvasWidth, y: pt.y * canvasHeight };
+    }
+
+    /**
+     * Converts pixel coordinates back to normalized coordinates
+     */
+    function toNorm(px) {
+      return { x: px.x / canvasWidth, y: px.y / canvasHeight };
+    }
+
+    /**
+     * Validates whether three pixel points form a well-proportioned acute-angled triangle
+     */
+    function isValidAcuteTriangle(A, B, C) {
+      const area2 = Math.abs((B.x - A.x) * (C.y - A.y) - (C.x - A.x) * (B.y - A.y));
+      if (area2 < canvasWidth * canvasHeight * 0.05) return false;
+
+      const minEdge = Math.min(canvasWidth, canvasHeight) * 0.25;
+      const ab = dist(A, B), bc = dist(B, C), ca = dist(C, A);
+      if (ab < minEdge || bc < minEdge || ca < minEdge) return false;
+
+      // Cosine of each interior angle must be strictly positive (strictly < 85 deg)
+      const cosA = dot(sub(B, A), sub(C, A)) / (ab * ca);
+      const cosB = dot(sub(A, B), sub(C, B)) / (ab * bc);
+      const cosC = dot(sub(A, C), sub(B, C)) / (ca * bc);
+
+      const minCos = Math.cos(85 * Math.PI / 180); // ~0.087
+      const maxCos = Math.cos(22 * Math.PI / 180); // prevent needle-thin triangle
+      return (
+        cosA > minCos && cosB > minCos && cosC > minCos &&
+        cosA < maxCos && cosB < maxCos && cosC < maxCos
+      );
+    }
+
+    /**
+     * Computes all key geometric points in pixel coordinates:
+     * A, B, C, D (mid-point of AB), G (centroid), O (circumcentre),
+     * R (circumradius), F (orthocentre), and altitude feet E, Ea, Eb.
+     */
+    function computeGeometry() {
+      const A = toPx(state.verts.A);
+      const B = toPx(state.verts.B);
+      const C = toPx(state.verts.C);
+
+      // Midpoint D of AB
+      const D = { x: (A.x + B.x) / 2, y: (A.y + B.y) / 2 };
+
+      // Centroid G
+      const G = { x: (A.x + B.x + C.x) / 3, y: (A.y + B.y + C.y) / 3 };
+
+      // Circumcentre O via exact determinant formula
+      const denom = 2 * (A.x * (B.y - C.y) + B.x * (C.y - A.y) + C.x * (A.y - B.y));
+      const a2 = A.x * A.x + A.y * A.y;
+      const b2 = B.x * B.x + B.y * B.y;
+      const c2 = C.x * C.x + C.y * C.y;
+
+      const O = {
+        x: (a2 * (B.y - C.y) + b2 * (C.y - A.y) + c2 * (A.y - B.y)) / denom,
+        y: (a2 * (C.x - B.x) + b2 * (A.x - C.x) + c2 * (B.x - A.x)) / denom
+      };
+      const R = dist(O, A);
+
+      // Orthocentre F: OF = OA + OB + OC = 3 OG
+      const F = {
+        x: A.x + B.x + C.x - 2 * O.x,
+        y: A.y + B.y + C.y - 2 * O.y
+      };
+
+      // Foot E of altitude from C to AB
+      const projectToLine = (P, L1, L2) => {
+        const v = sub(L2, L1);
+        const t = dot(sub(P, L1), v) / dot(v, v);
+        return add(L1, scale(v, t));
+      };
+
+      const E = projectToLine(C, A, B);
+      const Ea = projectToLine(A, B, C);
+      const Eb = projectToLine(B, A, C);
+
+      // Rhombus 4th vertex from O spanned by b = OB and c = OC: P_bc = O + b + c
+      const vecA = sub(A, O);
+      const vecB = sub(B, O);
+      const vecC = sub(C, O);
+      const P_bc = add(O, add(vecB, vecC));
+
+      return { A, B, C, D, G, O, R, F, E, Ea, Eb, vecA, vecB, vecC, P_bc };
+    }
+
+    /*************************************************************************
+     * 4. CANVAS DRAWING PRIMITIVES
+     *************************************************************************/
+    function drawSegment(p1, p2, color, width = 2, dash = []) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.setLineDash(dash);
+      ctx.moveTo(p1.x, p1.y);
+      ctx.lineTo(p2.x, p2.y);
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.lineCap = 'round';
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawArrow(from, to, color, width = 2.4, headSize = 10, alpha = 1, dash = []) {
+      const len = dist(from, to);
+      if (len < 3) return;
+      const angle = Math.atan2(to.y - from.y, to.x - from.x);
+
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      ctx.lineWidth = width;
+      ctx.lineCap = 'round';
+
+      // Shaft (stop slightly before tip for crisp arrowhead)
+      ctx.beginPath();
+      ctx.setLineDash(dash);
+      ctx.moveTo(from.x, from.y);
+      ctx.lineTo(to.x - Math.cos(angle) * (headSize * 0.65), to.y - Math.sin(angle) * (headSize * 0.65));
+      ctx.stroke();
+
+      // Arrowhead
+      ctx.setLineDash([]);
+      ctx.beginPath();
+      ctx.moveTo(to.x, to.y);
+      ctx.lineTo(to.x - headSize * Math.cos(angle - Math.PI / 6), to.y - headSize * Math.sin(angle - Math.PI / 6));
+      ctx.lineTo(to.x - headSize * Math.cos(angle + Math.PI / 6), to.y - headSize * Math.sin(angle + Math.PI / 6));
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawRightAngle(vertex, p1, p2, size = 11, color = '#475569') {
+      const u1 = sub(p1, vertex);
+      const u2 = sub(p2, vertex);
+      const l1 = Math.hypot(u1.x, u1.y);
+      const l2 = Math.hypot(u2.x, u2.y);
+      if (l1 < 1 || l2 < 1) return;
+
+      const e1 = scale(u1, size / l1);
+      const e2 = scale(u2, size / l2);
+
+      const corner1 = add(vertex, e1);
+      const corner2 = add(corner1, e2);
+      const corner3 = add(vertex, e2);
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(corner1.x, corner1.y);
+      ctx.lineTo(corner2.x, corner2.y);
+      ctx.lineTo(corner3.x, corner3.y);
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawParallelChevrons(p1, p2, color = '#0f766e') {
+      const mid = lerpPt(p1, p2, 0.5);
+      const angle = Math.atan2(p2.y - p1.y, p2.x - p1.x);
+      const s = 6;
+      ctx.save();
+      ctx.translate(mid.x, mid.y);
+      ctx.rotate(angle);
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-s * 0.6, -s * 0.7);
+      ctx.lineTo(s * 0.5, 0);
+      ctx.lineTo(-s * 0.6, s * 0.7);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawAngleArc(vertex, p1, p2, radius, color, doubleArc = false) {
+      let a1 = Math.atan2(p1.y - vertex.y, p1.x - vertex.x);
+      let a2 = Math.atan2(p2.y - vertex.y, p2.x - vertex.x);
+      let diff = a2 - a1;
+      while (diff > Math.PI) diff -= 2 * Math.PI;
+      while (diff < -Math.PI) diff += 2 * Math.PI;
+
+      const ccw = diff < 0;
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(vertex.x, vertex.y, radius, a1, a2, ccw);
+      ctx.stroke();
+      if (doubleArc) {
+        ctx.beginPath();
+        ctx.arc(vertex.x, vertex.y, radius + 3.5, a1, a2, ccw);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function drawMidpointTicks(p1, p2, mid, color = '#64748b') {
+      const angle = Math.atan2(p2.y - p1.y, p2.x - p1.x) + Math.PI / 2;
+      const tickLen = 5;
+      [lerpPt(p1, mid, 0.5), lerpPt(mid, p2, 0.5)].forEach(pt => {
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(pt.x - Math.cos(angle) * tickLen, pt.y - Math.sin(angle) * tickLen);
+        ctx.lineTo(pt.x + Math.cos(angle) * tickLen, pt.y + Math.sin(angle) * tickLen);
+        ctx.stroke();
+        ctx.restore();
+      });
+    }
+
+    function drawLabel(text, x, y, color = '#0f172a', font = '700 13px Inter, sans-serif', align = 'center') {
+      ctx.save();
+      ctx.font = font;
+      ctx.textAlign = align;
+      ctx.textBaseline = 'middle';
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = 'rgba(255,255,255,0.92)';
+      ctx.strokeText(text, x, y);
+      ctx.fillStyle = color;
+      ctx.fillText(text, x, y);
+      ctx.restore();
+    }
+
+    function drawPoint(pt, color, radius = 4.5, ring = false) {
+      ctx.save();
+      if (ring) {
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, radius + 4, 0, Math.PI * 2);
+        ctx.fillStyle = color + '28';
+        ctx.fill();
+      }
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, radius, 0, Math.PI * 2);
+      ctx.fillStyle = color;
+      ctx.fill();
+      ctx.lineWidth = 1.8;
+      ctx.strokeStyle = '#ffffff';
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawFilledTriangle(p1, p2, p3, fillStyle, strokeStyle = null) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(p1.x, p1.y);
+      ctx.lineTo(p2.x, p2.y);
+      ctx.lineTo(p3.x, p3.y);
+      ctx.closePath();
+      ctx.fillStyle = fillStyle;
+      ctx.fill();
+      if (strokeStyle) {
+        ctx.strokeStyle = strokeStyle;
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    /*************************************************************************
+     * 5. MAIN STAGE-BY-STAGE SCENE RENDERER
+     *************************************************************************/
+    function drawScene() {
+      ctx.clearRect(0, 0, canvasWidth, canvasHeight);
+
+      const g = computeGeometry();
+      const { A, B, C, D, G, O, R, F, E, Ea, Eb, P_bc } = g;
+      const p = easeOutCubic(state.stageProgress);
+
+      // Subtle architectural grid background
+      ctx.save();
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.12)';
+      ctx.lineWidth = 1;
+      const step = 32;
+      for (let x = step; x < canvasWidth; x += step) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvasHeight); ctx.stroke();
+      }
+      for (let y = step; y < canvasHeight; y += step) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvasWidth, y); ctx.stroke();
+      }
+      ctx.restore();
+
+      // 1. Optional Circumcircle
+      if (state.showCircumcircle) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(O.x, O.y, R, 0, Math.PI * 2);
+        ctx.strokeStyle = state.stage === 4 ? 'rgba(99, 102, 241, 0.35)' : 'rgba(99, 102, 241, 0.22)';
+        ctx.lineWidth = state.stage === 4 ? 2 : 1.5;
+        ctx.setLineDash([6, 5]);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // 2. Stage-Specific Background Fills (Rhombus, Similar Triangles)
+      if (state.stage === 2) {
+        // Highlight similar triangles DOG and CFG progressively
+        const fillAlpha = clamp((p - 0.35) / 0.45, 0, 1);
+        if (fillAlpha > 0) {
+          drawFilledTriangle(D, O, G, `rgba(13, 148, 136, ${0.22 * fillAlpha})`, `rgba(13, 148, 136, ${0.75 * fillAlpha})`);
+          drawFilledTriangle(C, F, G, `rgba(225, 29, 72, ${0.18 * fillAlpha})`, `rgba(225, 29, 72, ${0.75 * fillAlpha})`);
+        }
+      }
+
+      if ((state.stage === 3 || state.stage === 4) && state.showRhombus) {
+        // Show the rhombus formed by b and c from O (and shifted copy at A in stage 3/4)
+        const rAlpha = state.stage === 3 ? clamp((p - 0.35) / 0.5, 0, 1) : 1;
+        if (rAlpha > 0) {
+          ctx.save();
+          ctx.globalAlpha = 0.85 * rAlpha;
+          // Rhombus O - B - P_bc - C
+          ctx.beginPath();
+          ctx.moveTo(O.x, O.y);
+          ctx.lineTo(B.x, B.y);
+          ctx.lineTo(P_bc.x, P_bc.y);
+          ctx.lineTo(C.x, C.y);
+          ctx.closePath();
+          ctx.fillStyle = state.stage === 4 ? 'rgba(244, 63, 94, 0.08)' : 'rgba(99, 102, 241, 0.07)';
+          ctx.fill();
+          ctx.setLineDash([4, 4]);
+          ctx.strokeStyle = state.stage === 4 ? 'rgba(225, 29, 72, 0.45)' : 'rgba(99, 102, 241, 0.45)';
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+
+          // Diagonal b + c from O to P_bc
+          drawArrow(O, lerpPt(O, P_bc, rAlpha), '#6366f1', 1.8, 8, 0.55 * rAlpha, [4, 3]);
+          if (rAlpha > 0.7) {
+            const midDiag = lerpPt(O, P_bc, 0.58);
+            drawLabel('b + c', midDiag.x + 14, midDiag.y - 10, '#4f46e5', '600 11px Inter, sans-serif');
+          }
+          ctx.restore();
+        }
+      }
+
+      // 3. Base Triangle ABC
+      drawFilledTriangle(A, B, C, 'rgba(255, 255, 255, 0.52)');
+      drawSegment(A, B, '#1e293b', 2.4);
+      drawSegment(B, C, '#1e293b', 2.4);
+      drawSegment(C, A, '#1e293b', 2.4);
+      drawMidpointTicks(A, B, D, '#64748b');
+
+      // 4. Optional All 3 Altitudes Toggle (or Stage 4 final reveal)
+      if (state.showAllAltitudes) {
+        drawSegment(C, E, 'rgba(225, 29, 72, 0.35)', 1.5, [5, 4]);
+        drawSegment(A, Ea, 'rgba(225, 29, 72, 0.35)', 1.5, [5, 4]);
+        drawSegment(B, Eb, 'rgba(225, 29, 72, 0.35)', 1.5, [5, 4]);
+        drawRightAngle(E, C, B, 9, '#e11d48');
+        drawRightAngle(Ea, A, C, 9, '#e11d48');
+        drawRightAngle(Eb, B, C, 9, '#e11d48');
+      }
+
+      // 5. Position Vectors a, b, c from O
+      if (state.showVectors) {
+        const vAnim = state.stage === 0 ? p : 1;
+        const dim = (state.stage === 2) ? 0.25 : (state.stage === 4 ? 0.85 : 0.75);
+        // Highlight b and c extra brightly in Stage 4!
+        const aAlpha = state.stage === 4 ? 0.22 : dim;
+        const bcWidth = state.stage === 4 ? 2.8 : 2.1;
+
+        drawArrow(O, lerpPt(O, A, vAnim), '#2563eb', 2.1, 9, aAlpha);
+        drawArrow(O, lerpPt(O, B, vAnim), '#059669', bcWidth, 9, dim);
+        drawArrow(O, lerpPt(O, C, vAnim), '#7c3aed', bcWidth, 9, dim);
+
+        if (vAnim > 0.6) {
+          const mA = lerpPt(O, A, 0.52);
+          const mB = lerpPt(O, B, 0.52);
+          const mC = lerpPt(O, C, 0.55);
+          if (aAlpha > 0.3) drawLabel('a', mA.x - 10, mA.y - 8, '#2563eb', 'italic 700 13px Inter, serif');
+          drawLabel('b', mB.x + 10, mB.y - 8, '#059669', 'italic 700 13px Inter, serif');
+          drawLabel('c', mC.x - 12, mC.y - 4, '#7c3aed', 'italic 700 13px Inter, serif');
+        }
+      }
+
+      // 6. Stage-Specific Animated Proof Elements
+      // --- STAGE 1: Part (a) — Median CD, OD, OG, AG ---
+      if (state.stage === 1) {
+        // Step 1a: OD vector (0 -> 0.35)
+        const t1 = clamp(p / 0.35, 0, 1);
+        drawArrow(O, lerpPt(O, D, t1), '#0284c7', 2.4, 9, 0.9);
+        if (t1 > 0.7) {
+          const mOD = lerpPt(O, D, 0.55);
+          drawLabel('OD', mOD.x + 15, mOD.y, '#0284c7', '700 11px Inter, sans-serif');
+        }
+
+        // Step 1b: Median CD & 2:1 division (0.25 -> 0.65)
+        const t2 = clamp((p - 0.25) / 0.4, 0, 1);
+        if (t2 > 0) {
+          drawSegment(C, lerpPt(C, D, t2), '#d97706', 2.2, [6, 4]);
+          if (t2 > 0.8) {
+            const mCG = lerpPt(C, G, 0.5);
+            const mGD = lerpPt(G, D, 0.5);
+            drawLabel('2', mCG.x - 11, mCG.y, '#b45309', '800 12px Inter, sans-serif');
+            drawLabel('1', mGD.x - 11, mGD.y, '#b45309', '800 12px Inter, sans-serif');
+          }
+        }
+
+        // Step 1c: OG vector (0.55 -> 0.8)
+        const t3 = clamp((p - 0.55) / 0.25, 0, 1);
+        if (t3 > 0) {
+          drawArrow(O, lerpPt(O, G, t3), '#6366f1', 2.4, 9, 0.95);
+        }
+
+        // Step 1d: Resulting AG vector (0.72 -> 1.0)
+        const t4 = clamp((p - 0.72) / 0.28, 0, 1);
+        if (t4 > 0) {
+          drawArrow(A, lerpPt(A, G, t4), '#ea580c', 3.4, 12, 1);
+          if (t4 > 0.6) {
+            const mAG = lerpPt(A, G, 0.5);
+            drawLabel('AG', mAG.x - 12, mAG.y - 12, '#c2410c', '800 13px Inter, sans-serif');
+          }
+        }
+      }
+
+      // --- STAGE 2: Part (b)(i) — OD || CF, Euler line OGF, Similar Triangles ---
+      if (state.stage === 2) {
+        // Step 2a: Altitude CE and perpendicular OD (0 -> 0.35)
+        const t1 = clamp(p / 0.35, 0, 1);
+        drawSegment(C, lerpPt(C, E, t1), '#e11d48', 2.3);
+        drawSegment(O, lerpPt(O, D, t1), '#0d9488', 2.5);
+
+        if (t1 > 0.85) {
+          drawRightAngle(E, C, B, 11, '#e11d48');
+          drawRightAngle(D, O, B, 11, '#0d9488');
+          drawParallelChevrons(O, D, '#0d9488');
+          drawParallelChevrons(C, F, '#e11d48');
+        }
+
+        // Step 2b: Median CD & Extend OG to F (0.28 -> 0.7)
+        const t2 = clamp((p - 0.28) / 0.42, 0, 1);
+        if (t2 > 0) {
+          drawSegment(C, D, '#64748b', 1.8, [4, 4]);
+          drawSegment(O, lerpPt(O, F, t2), '#4f46e5', 2.8);
+        }
+
+        // Step 2c: Matching angle arcs & 2:1 labels (0.65 -> 1.0)
+        const t3 = clamp((p - 0.65) / 0.35, 0, 1);
+        if (t3 > 0) {
+          ctx.save();
+          ctx.globalAlpha = t3;
+          // Vertically opposite angles at G
+          drawAngleArc(G, D, O, 13, '#f59e0b', false);
+          drawAngleArc(G, C, F, 13, '#f59e0b', false);
+          // Alternate angles GDO = GCF
+          drawAngleArc(D, G, O, 16, '#0d9488', true);
+          drawAngleArc(C, G, F, 16, '#0d9488', true);
+
+          // Ratio labels on FG : GO and CG : GD
+          const mFG = lerpPt(F, G, 0.5);
+          const mGO = lerpPt(G, O, 0.5);
+          drawLabel('2', mFG.x - 10, mFG.y + 11, '#4f46e5', '800 12px Inter, sans-serif');
+          drawLabel('1', mGO.x - 8, mGO.y + 11, '#4f46e5', '800 12px Inter, sans-serif');
+          ctx.restore();
+        }
+      }
+
+      // --- STAGE 3: Part (b)(ii) Step 1 — OF = 3OG, AF = b + c ---
+      if (state.stage === 3) {
+        // Altitude CE & Euler line context
+        drawSegment(C, E, 'rgba(225, 29, 72, 0.35)', 1.8, [5, 4]);
+        drawRightAngle(E, C, B, 10, 'rgba(225, 29, 72, 0.55)');
+
+        // Step 3a: Animate 3 * OG from O to F (0 -> 0.55)
+        const t1 = clamp(p / 0.55, 0, 1);
+        drawArrow(O, lerpPt(O, G, Math.min(t1 * 2, 1)), '#6366f1', 2.5, 9, 0.85);
+        if (t1 > 0.35) {
+          const tExt = clamp((t1 - 0.35) / 0.65, 0, 1);
+          drawArrow(O, lerpPt(G, F, tExt), '#4f46e5', 3.0, 11, 0.95);
+        }
+        if (t1 > 0.8) {
+          const mOF = lerpPt(O, F, 0.58);
+          drawLabel('OF = 3OG', mOF.x + 28, mOF.y - 12, '#4338ca', '700 11px Inter, sans-serif');
+        }
+
+        // Step 3b: Animate AF = b + c (0.5 -> 1.0)
+        const t2 = clamp((p - 0.5) / 0.5, 0, 1);
+        if (t2 > 0) {
+          drawArrow(A, lerpPt(A, F, t2), '#e11d48', 3.4, 12, 1);
+          if (t2 > 0.65) {
+            const mAF = lerpPt(A, F, 0.5);
+            drawLabel('AF = b + c', mAF.x - 24, mAF.y - 14, '#be123c', '800 12px Inter, sans-serif');
+          }
+        }
+      }
+
+      // --- STAGE 4: Part (b)(ii) Step 2 — AF perp BC => Orthocentre F ---
+      if (state.stage === 4) {
+        // Altitude CE (given)
+        drawSegment(C, E, '#e11d48', 2.0, [5, 4]);
+        drawRightAngle(E, C, B, 10, '#e11d48');
+
+        // Euler line subtle highlight
+        drawSegment(O, F, 'rgba(79, 70, 229, 0.45)', 2, [4, 4]);
+
+        // Highlight vector BC = c - b
+        const t1 = clamp(p / 0.4, 0, 1);
+        drawArrow(B, lerpPt(B, C, t1), '#0f766e', 3.2, 12, 1);
+        if (t1 > 0.6) {
+          const mBC = lerpPt(B, C, 0.5);
+          drawLabel('BC = c − b', mBC.x + 34, mBC.y - 10, '#0f766e', '800 12px Inter, sans-serif');
+        }
+
+        // Highlight vector AF = b + c and extend to Ea on BC!
+        const t2 = clamp((p - 0.3) / 0.45, 0, 1);
+        if (t2 > 0) {
+          drawArrow(A, lerpPt(A, F, t2), '#e11d48', 3.4, 12, 1);
+          const mAF = lerpPt(A, F, 0.48);
+          if (t2 > 0.6) {
+            drawLabel('AF = b + c', mAF.x - 22, mAF.y - 12, '#be123c', '800 12px Inter, sans-serif');
+          }
+        }
+
+        // Extend AF to meet BC at Ea with perpendicular right-angle box (0.65 -> 1.0)
+        const t3 = clamp((p - 0.65) / 0.35, 0, 1);
+        if (t3 > 0) {
+          drawSegment(F, lerpPt(F, Ea, t3), '#e11d48', 2.4, [6, 4]);
+          if (t3 > 0.85) {
+            drawRightAngle(Ea, A, C, 12, '#e11d48');
+            // Also show right angle where rhombus diagonals intersect if rhombus is toggled
+            if (state.showRhombus) {
+              const midBC = lerpPt(B, C, 0.5);
+              drawRightAngle(midBC, O, C, 9, '#6366f1');
+            }
+          }
+        }
+      }
+
+      // 7. Points & Crisp Labels (Drawn on top so nothing obscures them)
+      // Midpoint D
+      drawPoint(D, '#475569', 4);
+      drawLabel('D', D.x, D.y + 16, '#334155', '700 13px Inter, sans-serif');
+
+      // Foot E (visible from Stage 2 onward)
+      if (state.stage >= 2 || state.showAllAltitudes) {
+        drawPoint(E, '#e11d48', 4);
+        drawLabel('E', E.x, E.y + 16, '#be123c', '700 13px Inter, sans-serif');
+      }
+
+      // Circumcentre O
+      drawPoint(O, '#4f46e5', 5, true);
+      drawLabel('O', O.x + 14, O.y + 5, '#4338ca', '800 13px Inter, sans-serif');
+
+      // Centroid G
+      drawPoint(G, '#d97706', 5, true);
+      drawLabel('G', G.x + 12, G.y - 10, '#b45309', '800 13px Inter, sans-serif');
+
+      // Orthocentre F (visible from Stage 2 onward once line reaches F)
+      if (state.stage >= 2) {
+        const showF = state.stage > 2 || p > 0.6;
+        if (showF) {
+          drawPoint(F, '#e11d48', 5.5, true);
+          drawLabel('F', F.x - 14, F.y - 4, '#be123c', '800 14px Inter, sans-serif');
+        }
+      }
+
+      // Draggable Vertices A, B, C
+      const vertexStyle = (key, pt, ox, oy) => {
+        const isActive = state.draggingVertex === key || state.hoverVertex === key;
+        drawPoint(pt, isActive ? '#4f46e5' : '#0f172a', isActive ? 7.5 : 6, isActive);
+        drawLabel(key, pt.x + ox, pt.y + oy, '#0f172a', '800 15px Inter, sans-serif');
+      };
+
+      vertexStyle('A', A, -16, 12);
+      vertexStyle('B', B, 16, 12);
+      vertexStyle('C', C, 0, -18);
+
+      // Update live numerical metrics
+      updateLiveMetrics(g);
+    }
+
+    /**
+     * Updates the real-time verification bar beneath the canvas
+     */
+    function updateLiveMetrics(g) {
+      const { O, A, B, C, F, G } = g;
+      // Scale pixels into clean unit values (100px = 1.00 unit)
+      const scaleUnit = 100;
+      const rA = dist(O, A) / scaleUnit;
+      const fg = dist(F, G);
+      const go = dist(G, O);
+      const ratio = go > 0.001 ? fg / go : 2.0;
+
+      const vecAF = scale(sub(F, A), 1 / scaleUnit);
+      const vecBC = scale(sub(C, B), 1 / scaleUnit);
+      const dp = dot(vecAF, vecBC);
+
+      document.getElementById('metric1Val').textContent = `${rA.toFixed(2)}`;
+      document.getElementById('metric2Val').textContent = `${ratio.toFixed(2)} : 1`;
+      document.getElementById('metric3Val').textContent = `${Math.abs(dp) < 1e-9 ? '0.00' : dp.toFixed(2)}`;
+    }
+
+    /*************************************************************************
+     * 6. ANIMATION LOOP & STAGE MANAGEMENT
+     *************************************************************************/
+    function setStage(idx, resetAnim = true) {
+      state.stage = clamp(idx, 0, 4);
+      if (resetAnim) {
+        state.stageProgress = 0;
+        state.autoHoldTimer = 0;
+      }
+      updateStageUI();
+    }
+
+    function animate(timestamp) {
+      if (!state.lastTimestamp) state.lastTimestamp = timestamp;
+      const dt = Math.min((timestamp - state.lastTimestamp) / 1000, 0.1);
+      state.lastTimestamp = timestamp;
+
+      // Advance stage animation smoothly (takes ~1.8 seconds per stage)
+      if (state.stageProgress < 1) {
+        state.stageProgress = Math.min(1, state.stageProgress + dt * 0.58);
+      } else if (state.autoPlay) {
+        state.autoHoldTimer += dt;
+        if (state.autoHoldTimer >= 2.6) {
+          state.autoHoldTimer = 0;
+          if (state.stage < 4) {
+            setStage(state.stage + 1, true);
+          } else {
+            state.autoPlay = false;
+            updatePlayButtonUI();
+          }
+        }
+      }
+
+      drawScene();
+      requestAnimationFrame(animate);
+    }
+
+    /*************************************************************************
+     * 7. INTERACTIVE CANVAS POINTER / TOUCH DRAGGING
+     *************************************************************************/
+    function getPointerPos(evt) {
+      const rect = canvas.getBoundingClientRect();
+      const clientX = evt.touches ? evt.touches[0].clientX : evt.clientX;
+      const clientY = evt.touches ? evt.touches[0].clientY : evt.clientY;
+      return {
+        x: clientX - rect.left,
+        y: clientY - rect.top
+      };
+    }
+
+    function findNearVertex(pos) {
+      const hitRadius = 24;
+      for (const key of ['A', 'B', 'C']) {
+        const pt = toPx(state.verts[key]);
+        if (dist(pos, pt) <= hitRadius) return key;
+      }
+      return null;
+    }
+
+    function showToast(htmlText) {
+      const toast = document.getElementById('canvasToast');
+      toast.innerHTML = htmlText;
+      renderMathInElementSafe(toast);
+      toast.classList.remove('opacity-0');
+      toast.classList.add('opacity-100');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toast.classList.remove('opacity-100');
+        toast.classList.add('opacity-0');
+      }, 2000);
+    }
+
+    function handlePointerDown(evt) {
+      const pos = getPointerPos(evt);
+      const hit = findNearVertex(pos);
+      if (hit) {
+        state.draggingVertex = hit;
+        canvas.style.cursor = 'grabbing';
+        if (evt.cancelable) evt.preventDefault();
+      }
+    }
+
+    function handlePointerMove(evt) {
+      const pos = getPointerPos(evt);
+
+      if (state.draggingVertex) {
+        if (evt.cancelable) evt.preventDefault();
+        // Keep within comfortable canvas margins
+        const pad = 28;
+        const clampedPos = {
+          x: clamp(pos.x, pad, canvasWidth - pad),
+          y: clamp(pos.y, pad, canvasHeight - pad)
+        };
+
+        const proposed = {
+          A: toPx(state.verts.A),
+          B: toPx(state.verts.B),
+          C: toPx(state.verts.C)
+        };
+        proposed[state.draggingVertex] = clampedPos;
+
+        if (isValidAcuteTriangle(proposed.A, proposed.B, proposed.C)) {
+          state.verts[state.draggingVertex] = toNorm(clampedPos);
+        } else {
+          showToast(CONTENT[state.lang].acuteToast);
+        }
+      } else {
+        const hit = findNearVertex(pos);
+        state.hoverVertex = hit;
+        canvas.style.cursor = hit ? 'grab' : 'default';
+      }
+    }
+
+    function handlePointerUp() {
+      if (state.draggingVertex) {
+        state.draggingVertex = null;
+        canvas.style.cursor = state.hoverVertex ? 'grab' : 'default';
+      }
+    }
+
+    /*************************************************************************
+     * 8. UI RENDERING, LANGUAGE SWITCHING & KATEX INTEGRATION
+     *************************************************************************/
+    function renderMathInElementSafe(el) {
+      if (typeof window.renderMathInElement === 'function') {
+        try {
+          window.renderMathInElement(el, {
+            delimiters: [
+              { left: '$$', right: '$$', display: true },
+              { left: '$', right: '$', display: false }
+            ],
+            throwOnError: false
+          });
+        } catch (err) {
+          console.warn('KaTeX render warning:', err);
+        }
+      }
+    }
+
+    function updatePlayButtonUI() {
+      const t = CONTENT[state.lang];
+      const btn = document.getElementById('playPauseBtn');
+      if (state.autoPlay) {
+        btn.innerHTML = `
+          <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"></rect><rect x="14" y="4" width="4" height="16" rx="1"></rect></svg>
+          <span>${t.pauseBtn}</span>
+        `;
+      } else {
+        btn.innerHTML = `
+          <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
+          <span>${t.playBtn}</span>
+        `;
+      }
+    }
+
+    function updateStageUI() {
+      const t = CONTENT[state.lang];
+      const stageData = t.stages[state.stage];
+
+      document.getElementById('stagePill').textContent = stageData.pill;
+      document.getElementById('stageHeading').innerHTML = stageData.heading;
+      document.getElementById('visualCaptionBody').innerHTML = stageData.caption;
+      document.getElementById('stageCounterText').textContent = `${state.stage + 1} / ${t.stages.length}`;
+
+      // Render stage selector tabs
+      const tabsEl = document.getElementById('stageTabsContainer');
+      tabsEl.innerHTML = t.stages.map((st, i) => `
+        <button
+          type="button"
+          data-stage="${i}"
+          class="stage-tab-btn rounded-lg px-2.5 py-1.5 text-xs font-semibold transition ${
+            i === state.stage
+              ? 'bg-indigo-600 text-white shadow-sm'
+              : 'bg-slate-100 text-slate-600 hover:bg-slate-200/80'
+          }"
+        >${st.shortTab}</button>
+      `).join('');
+
+      tabsEl.querySelectorAll('.stage-tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.autoPlay = false;
+          updatePlayButtonUI();
+          setStage(Number(btn.dataset.stage), true);
+        });
+      });
+
+      // Highlight matching solution card
+      document.querySelectorAll('.step-card').forEach(card => {
+        const cardStage = Number(card.dataset.stage);
+        if (cardStage === state.stage) {
+          card.classList.add('active-step');
+        } else {
+          card.classList.remove('active-step');
+        }
+      });
+
+      // Prev / Next disabled states
+      document.getElementById('prevStageBtn').disabled = state.stage === 0;
+      document.getElementById('nextStageBtn').disabled = state.stage === 4;
+      document.getElementById('prevStageBtn').classList.toggle('opacity-40', state.stage === 0);
+      document.getElementById('nextStageBtn').classList.toggle('opacity-40', state.stage === 4);
+
+      renderMathInElementSafe(document.getElementById('stageHeading'));
+      renderMathInElementSafe(document.getElementById('visualCaptionBody'));
+    }
+
+    function renderFullUI() {
+      const t = CONTENT[state.lang];
+      document.documentElement.lang = state.lang === 'zh' ? 'zh-Hant' : 'en';
+
+      document.getElementById('headerTitle').textContent = t.headerTitle;
+      document.getElementById('headerSubtitle').textContent = t.headerSubtitle;
+      document.getElementById('langToggleLabel').textContent = t.langToggleLabel;
+      document.getElementById('problemBadge').textContent = t.problemBadge;
+      document.getElementById('totalMarksBadge').textContent = t.totalMarksBadge;
+      document.getElementById('problemContent').innerHTML = t.problemHTML;
+
+      document.getElementById('dragHintBadge').textContent = t.dragHint;
+      document.getElementById('resetBtnText').textContent = t.resetBtn;
+      document.getElementById('prevStageBtn').textContent = t.prevBtn;
+      document.getElementById('nextStageBtn').textContent = t.nextBtn;
+      document.getElementById('replayBtn').textContent = t.replayBtn;
+
+      document.getElementById('lblCircumcircle').innerHTML = t.lblCircumcircle;
+      document.getElementById('lblVectors').innerHTML = t.lblVectors;
+      document.getElementById('lblRhombus').innerHTML = t.lblRhombus;
+      document.getElementById('lblAllAltitudes').innerHTML = t.lblAllAltitudes;
+
+      document.getElementById('metric1Label').innerHTML = t.metric1Label;
+      document.getElementById('metric2Label').innerHTML = t.metric2Label;
+      document.getElementById('metric3Label').innerHTML = t.metric3Label;
+
+      document.getElementById('visualCaptionTitle').textContent = t.visualCaptionTitle;
+      document.getElementById('solutionsHeading').textContent = t.solutionsHeading;
+      document.getElementById('clickStepTip').textContent = t.clickStepTip;
+
+      document.getElementById('insightTitle').textContent = t.insightTitle;
+      document.getElementById('insightBody').innerHTML = t.insightBody;
+
+      // Render Solution Cards
+      const container = document.getElementById('solutionsContainer');
+      container.innerHTML = t.solutions.map(sol => `
+        <article
+          data-stage="${sol.stageIndex}"
+          class="step-card cursor-pointer rounded-2xl border border-slate-200 bg-white/90 p-5 shadow-sm hover:border-indigo-300"
+        >
+          <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="inline-flex items-center rounded-lg border px-2.5 py-0.5 text-xs font-bold ${sol.badgeColor}">
+                ${sol.badge}
+              </span>
+              <h3 class="text-sm font-bold text-slate-900 sm:text-base">${sol.title}</h3>
+            </div>
+            <span class="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600">${sol.marks}</span>
+          </div>
+          <div class="text-xs leading-relaxed text-slate-700 sm:text-sm">
+            ${sol.bodyHTML}
+          </div>
+        </article>
+      `).join('');
+
+      // Clicking a solution card syncs the interactive diagram to that stage
+      container.querySelectorAll('.step-card').forEach(card => {
+        card.addEventListener('click', () => {
+          state.autoPlay = false;
+          updatePlayButtonUI();
+          setStage(Number(card.dataset.stage), true);
+        });
+      });
+
+      updatePlayButtonUI();
+      updateStageUI();
+
+      // Render all LaTeX formulas across the document
+      renderMathInElementSafe(document.body);
+    }
+
+    /*************************************************************************
+     * 9. RESPONSIVE CANVAS RESIZING & EVENT BINDINGS
+     *************************************************************************/
+    function resizeCanvas() {
+      const parent = canvas.parentElement;
+      if (!parent) return;
+      const rect = parent.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+
+      canvasWidth = Math.max(280, rect.width);
+      canvasHeight = Math.max(220, rect.height);
+
+      canvas.width = Math.round(canvasWidth * dpr);
+      canvas.height = Math.round(canvasHeight * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      drawScene();
+    }
+
+    function bindEvents() {
+      // Language toggle
+      document.getElementById('langToggleBtn').addEventListener('click', () => {
+        state.lang = state.lang === 'en' ? 'zh' : 'en';
+        renderFullUI();
+      });
+
+      // Reset triangle vertices
+      document.getElementById('resetTriangleBtn').addEventListener('click', () => {
+        state.verts = {
+          A: { ...DEFAULT_VERTS.A },
+          B: { ...DEFAULT_VERTS.B },
+          C: { ...DEFAULT_VERTS.C }
+        };
+        drawScene();
+      });
+
+      // Playback buttons
+      document.getElementById('prevStageBtn').addEventListener('click', () => {
+        state.autoPlay = false;
+        updatePlayButtonUI();
+        setStage(state.stage - 1, true);
+      });
+
+      document.getElementById('nextStageBtn').addEventListener('click', () => {
+        state.autoPlay = false;
+        updatePlayButtonUI();
+        setStage(state.stage + 1, true);
+      });
+
+      document.getElementById('replayBtn').addEventListener('click', () => {
+        state.stageProgress = 0;
+        state.autoHoldTimer = 0;
+      });
+
+      document.getElementById('playPauseBtn').addEventListener('click', () => {
+        state.autoPlay = !state.autoPlay;
+        if (state.autoPlay) {
+          if (state.stage === 4 && state.stageProgress >= 1) {
+            setStage(0, true);
+          } else {
+            state.stageProgress = 0;
+          }
+        }
+        updatePlayButtonUI();
+      });
+
+      // Layer checkboxes
+      document.getElementById('toggleCircumcircle').addEventListener('change', (e) => {
+        state.showCircumcircle = e.target.checked;
+      });
+      document.getElementById('toggleVectors').addEventListener('change', (e) => {
+        state.showVectors = e.target.checked;
+      });
+      document.getElementById('toggleRhombus').addEventListener('change', (e) => {
+        state.showRhombus = e.target.checked;
+      });
+      document.getElementById('toggleAllAltitudes').addEventListener('change', (e) => {
+        state.showAllAltitudes = e.target.checked;
+      });
+
+      // Mouse & Touch events for dragging vertices A, B, C
+      canvas.addEventListener('mousedown', handlePointerDown);
+      window.addEventListener('mousemove', handlePointerMove);
+      window.addEventListener('mouseup', handlePointerUp);
+
+      canvas.addEventListener('touchstart', handlePointerDown, { passive: false });
+      window.addEventListener('touchmove', handlePointerMove, { passive: false });
+      window.addEventListener('touchend', handlePointerUp);
+      window.addEventListener('touchcancel', handlePointerUp);
+
+      // Resize observer
+      window.addEventListener('resize', resizeCanvas);
+    }
+
+    /*************************************************************************
+     * 10. INITIALIZATION ON WINDOW LOAD
+     *************************************************************************/
+    window.onload = function () {
+      bindEvents();
+      renderFullUI();
+      resizeCanvas();
+
+      // Ensure KaTeX finishes rendering if deferred scripts loaded right at onload
+      setTimeout(() => renderMathInElementSafe(document.body), 150);
+
+      // Start the animation loop
+      requestAnimationFrame(animate);
+    };
+  </script>
+</body>
+</html>
